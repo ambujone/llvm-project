@@ -14,10 +14,10 @@ define void @start_or_disjoint_first(i16 %a, i16 %b) {
 ; CHECK-LABEL: define void @start_or_disjoint_first(
 ; CHECK-SAME: i16 [[A:%.*]], i16 [[B:%.*]]) {
 ; CHECK-NEXT:  [[ENTRY:.*]]:
-; CHECK-NEXT:    [[S1:%.*]] = or disjoint i16 [[A]], [[B]]
+; CHECK-NEXT:    [[S2:%.*]] = add i16 [[A]], [[B]]
 ; CHECK-NEXT:    br label %[[LOOP:.*]]
 ; CHECK:       [[LOOP]]:
-; CHECK-NEXT:    [[K:%.*]] = phi i16 [ [[S1]], %[[ENTRY]] ], [ [[K_NEXT:%.*]], %[[LOOP]] ]
+; CHECK-NEXT:    [[K:%.*]] = phi i16 [ [[S2]], %[[ENTRY]] ], [ [[K_NEXT:%.*]], %[[LOOP]] ]
 ; CHECK-NEXT:    call void @use(i16 [[K]])
 ; CHECK-NEXT:    [[K_NEXT]] = add i16 [[K]], 1
 ; CHECK-NEXT:    [[C:%.*]] = icmp eq i16 [[K_NEXT]], 2
@@ -83,7 +83,7 @@ define void @start_shl_nuw(i16 %x) {
 ; CHECK-LABEL: define void @start_shl_nuw(
 ; CHECK-SAME: i16 [[X:%.*]]) {
 ; CHECK-NEXT:  [[ENTRY:.*]]:
-; CHECK-NEXT:    [[S1:%.*]] = shl nuw i16 [[X]], 1
+; CHECK-NEXT:    [[S1:%.*]] = shl i16 [[X]], 1
 ; CHECK-NEXT:    br label %[[LOOP:.*]]
 ; CHECK:       [[LOOP]]:
 ; CHECK-NEXT:    [[K:%.*]] = phi i16 [ [[S1]], %[[ENTRY]] ], [ [[K_NEXT:%.*]], %[[LOOP]] ]

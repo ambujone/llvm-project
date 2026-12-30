@@ -921,23 +921,28 @@ static Immediate extractImmediateOperand(const ScalarOptions &Opts,
 }
 
 /// If S involves the addition of a constant integer value, return that integer
-/// value, and mutate S to point to a new SCEV with that value excluded.
+/// value, and mutate S to point to a new SCEV with that value excluded. Only the
+/// first operand of an add is searched, unless \p AllOperands is true.
 static Immediate extractImmediate(const ScalarOptions &Opts, SCEVUse &S,
                                   ScalarEvolution &SE,
-                                  bool PreferScalable = false) {
+                                  bool PreferScalable = false,
+                                  bool AllOperands = false) {
   if (const SCEVAddExpr *Add = dyn_cast<SCEVAddExpr>(S)) {
     SmallVector<SCEVUse, 8> NewOps(Add->operands());
     Immediate Result =
         extractImmediateOperand(Opts, NewOps, SE, PreferScalable);
-    if (Result.isZero())
-      Result = extractImmediate(Opts, NewOps.front(), SE, PreferScalable);
+    for (SCEVUse &Op : NewOps) {
+      if (Result.isNonZero() || (!AllOperands && &Op != NewOps.begin()))
+        break;
+      Result = extractImmediate(Opts, Op, SE, PreferScalable, AllOperands);
+    }
     if (Result.isNonZero())
       S = SE.getAddExpr(NewOps);
     return Result;
   } else if (const SCEVAddRecExpr *AR = dyn_cast<SCEVAddRecExpr>(S)) {
     SmallVector<SCEVUse, 8> NewOps(AR->operands());
     Immediate Result =
-        extractImmediate(Opts, NewOps.front(), SE, PreferScalable);
+        extractImmediate(Opts, NewOps.front(), SE, PreferScalable, AllOperands);
     if (Result.isNonZero())
       S = SE.getAddRecExpr(NewOps, AR->getLoop(),
                            // FIXME: AR->getNoWrapFlags(SCEV::FlagNW)
@@ -2937,7 +2942,9 @@ std::pair<size_t, Immediate> LSRInstance::getUse(const SCEV *&Expr,
   const SCEV *Copy = Expr;
   SCEVUse ExprUse = Expr;
   Immediate Offset = extractImmediate(
-      Opts, ExprUse, SE, AccessTy.MemTy && AccessTy.MemTy->isScalableTy());
+      Opts, ExprUse, SE, AccessTy.MemTy && AccessTy.MemTy->isScalableTy(),
+      /*AllOperands=*/Kind == LSRUse::Address &&
+          Expr->getType()->isIntegerTy());
   Expr = ExprUse;
 
   // Basic uses can't accept any offset, for example.
@@ -4306,7 +4313,10 @@ void LSRInstance::GenerateConstantOffsetsImpl(
   // TODO: It likely makes sense to extract the immediate corresponding to the
   // access type (i.e., set PreferScalable to AccessTy.MemTy &&
   // AccessTy.MemTy->isScalableTy()).
-  Immediate Imm = extractImmediate(Opts, G, SE, /*PreferScalable=*/false);
+  Immediate Imm = extractImmediate(
+      Opts, G, SE, /*PreferScalable=*/false,
+      /*AllOperands=*/LU.Kind == LSRUse::Address &&
+          isa<IntToPtrInst>(LU.Fixups.front().UserInst));
   if (G->isZero() || Imm.isZero() ||
       !Base.BaseOffset.isCompatibleImmediate(Imm))
     return;

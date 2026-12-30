@@ -116,36 +116,32 @@ define ptx_kernel void @small_ring(i32 %x, i32 %n, ptr addrspace(1) %out) {
 ; CHECK-LABEL: small_ring(
 ; CHECK:       {
 ; CHECK-NEXT:    .reg .pred %p<2>;
-; CHECK-NEXT:    .reg .b32 %r<15>;
+; CHECK-NEXT:    .reg .b32 %r<12>;
 ; CHECK-NEXT:    .reg .b64 %rd<2>;
 ; CHECK-EMPTY:
 ; CHECK-NEXT:  // %bb.0: // %entry
+; CHECK-NEXT:    mov.b32 %r11, 0f00000000;
+; CHECK-NEXT:    mov.b32 %r10, 0;
 ; CHECK-NEXT:    ld.param.b64 %rd1, [small_ring_param_2];
-; CHECK-NEXT:    ld.param.b32 %r12, [small_ring_param_1];
-; CHECK-NEXT:    ld.param.b32 %r1, [small_ring_param_0];
-; CHECK-NEXT:    add.s32 %r11, %r1, 8;
-; CHECK-NEXT:    add.s32 %r10, %r1, 4;
-; CHECK-NEXT:    mov.b32 %r14, 0f00000000;
-; CHECK-NEXT:    mov.b32 %r13, 0;
+; CHECK-NEXT:    ld.param.b32 %r9, [small_ring_param_1];
+; CHECK-NEXT:    ld.param.b32 %r8, [small_ring_param_0];
 ; CHECK-NEXT:  $L__BB1_1: // %loop
 ; CHECK-NEXT:    // =>This Inner Loop Header: Depth=1
-; CHECK-NEXT:    mul.hi.u32 %r2, %r13, -1431655765;
-; CHECK-NEXT:    shr.u32 %r3, %r2, 1;
-; CHECK-NEXT:    mul.lo.s32 %r4, %r3, 192;
-; CHECK-NEXT:    sub.s32 %r5, %r11, %r4;
-; CHECK-NEXT:    sub.s32 %r6, %r10, %r4;
-; CHECK-NEXT:    ld.shared.b32 %r7, [%r6];
-; CHECK-NEXT:    add.rn.f32 %r8, %r14, %r7;
-; CHECK-NEXT:    ld.shared.b32 %r9, [%r5];
-; CHECK-NEXT:    add.rn.f32 %r14, %r8, %r9;
-; CHECK-NEXT:    add.s32 %r13, %r13, 1;
-; CHECK-NEXT:    add.s32 %r12, %r12, -1;
-; CHECK-NEXT:    add.s32 %r11, %r11, 64;
-; CHECK-NEXT:    add.s32 %r10, %r10, 64;
-; CHECK-NEXT:    setp.ne.b32 %p1, %r12, 0;
+; CHECK-NEXT:    mul.hi.u32 %r1, %r10, -1431655765;
+; CHECK-NEXT:    shr.u32 %r2, %r1, 1;
+; CHECK-NEXT:    mul.lo.s32 %r3, %r2, 192;
+; CHECK-NEXT:    sub.s32 %r4, %r8, %r3;
+; CHECK-NEXT:    ld.shared.b32 %r5, [%r4+4];
+; CHECK-NEXT:    add.rn.f32 %r6, %r11, %r5;
+; CHECK-NEXT:    ld.shared.b32 %r7, [%r4+8];
+; CHECK-NEXT:    add.rn.f32 %r11, %r6, %r7;
+; CHECK-NEXT:    add.s32 %r10, %r10, 1;
+; CHECK-NEXT:    add.s32 %r9, %r9, -1;
+; CHECK-NEXT:    add.s32 %r8, %r8, 64;
+; CHECK-NEXT:    setp.ne.b32 %p1, %r9, 0;
 ; CHECK-NEXT:    @%p1 bra $L__BB1_1;
 ; CHECK-NEXT:  // %bb.2: // %exit
-; CHECK-NEXT:    st.global.b32 [%rd1], %r14;
+; CHECK-NEXT:    st.global.b32 [%rd1], %r11;
 ; CHECK-NEXT:    ret;
 entry:
   br label %loop

@@ -18,6 +18,7 @@ define i32 @increment_in_block_of_load(i64 %base, i32 %n, i32 %x) {
 ; CHECK-NEXT:    [[PTR:%.*]] = inttoptr i64 [[LSR_IV1]] to ptr
 ; CHECK-NEXT:    [[VAL:%.*]] = load i32, ptr [[PTR]], align 4
 ; CHECK-NEXT:    [[CMP:%.*]] = icmp eq i32 [[VAL]], [[X]]
+; CHECK-NEXT:    [[LSR_IV_NEXT2]] = add i64 [[LSR_IV1]], 4
 ; CHECK-NEXT:    br i1 [[CMP]], label %[[CALL:.*]], label %[[LATCH]]
 ; CHECK:       [[CALL]]:
 ; CHECK-NEXT:    call void @g(i32 [[VAL]])
@@ -25,7 +26,6 @@ define i32 @increment_in_block_of_load(i64 %base, i32 %n, i32 %x) {
 ; CHECK:       [[LATCH]]:
 ; CHECK-NEXT:    [[SUM_NEXT]] = add i32 [[SUM]], [[VAL]]
 ; CHECK-NEXT:    [[LSR_IV_NEXT]] = add i32 [[LSR_IV]], -1
-; CHECK-NEXT:    [[LSR_IV_NEXT2]] = add i64 [[LSR_IV1]], 4
 ; CHECK-NEXT:    [[DONE:%.*]] = icmp eq i32 [[LSR_IV_NEXT]], 0
 ; CHECK-NEXT:    br i1 [[DONE]], label %[[EXIT:.*]], label %[[LOOP]]
 ; CHECK:       [[EXIT]]:

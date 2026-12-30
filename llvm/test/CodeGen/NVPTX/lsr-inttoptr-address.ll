@@ -11,71 +11,50 @@ define ptx_kernel void @ring(i32 %x, i32 %y, i32 %n, ptr addrspace(1) %out) {
 ; CHECK-LABEL: ring(
 ; CHECK:       {
 ; CHECK-NEXT:    .reg .pred %p<2>;
-; CHECK-NEXT:    .reg .b32 %r<50>;
+; CHECK-NEXT:    .reg .b32 %r<29>;
 ; CHECK-NEXT:    .reg .b64 %rd<2>;
 ; CHECK-EMPTY:
 ; CHECK-NEXT:  // %bb.0: // %entry
 ; CHECK-NEXT:    ld.param.b64 %rd1, [ring_param_3];
-; CHECK-NEXT:    ld.param.b32 %r47, [ring_param_2];
-; CHECK-NEXT:    ld.param.b32 %r9, [ring_param_0];
-; CHECK-NEXT:    ld.param.b32 %r10, [ring_param_1];
-; CHECK-NEXT:    add.s32 %r1, %r10, 32;
-; CHECK-NEXT:    add.s32 %r2, %r10, 28;
-; CHECK-NEXT:    add.s32 %r3, %r10, 24;
-; CHECK-NEXT:    add.s32 %r4, %r10, 20;
-; CHECK-NEXT:    add.s32 %r5, %r10, 16;
-; CHECK-NEXT:    add.s32 %r6, %r10, 12;
-; CHECK-NEXT:    add.s32 %r7, %r10, 8;
-; CHECK-NEXT:    add.s32 %r8, %r10, 4;
-; CHECK-NEXT:    mov.b32 %r49, 0f00000000;
-; CHECK-NEXT:    mov.b32 %r46, 0;
-; CHECK-NEXT:    mov.b32 %r48, %r46;
+; CHECK-NEXT:    ld.param.b32 %r26, [ring_param_2];
+; CHECK-NEXT:    ld.param.b32 %r2, [ring_param_0];
+; CHECK-NEXT:    ld.param.b32 %r3, [ring_param_1];
+; CHECK-NEXT:    add.s32 %r4, %r3, %r2;
+; CHECK-NEXT:    add.s32 %r1, %r4, 16;
+; CHECK-NEXT:    mov.b32 %r28, 0f00000000;
+; CHECK-NEXT:    mov.b32 %r25, 0;
+; CHECK-NEXT:    mov.b32 %r27, %r25;
 ; CHECK-NEXT:  $L__BB0_1: // %loop
 ; CHECK-NEXT:    // =>This Inner Loop Header: Depth=1
-; CHECK-NEXT:    mul.hi.u32 %r11, %r48, -1431655765;
-; CHECK-NEXT:    shr.u32 %r12, %r11, 1;
-; CHECK-NEXT:    mul.lo.s32 %r13, %r12, 49152;
-; CHECK-NEXT:    sub.s32 %r14, %r1, %r13;
-; CHECK-NEXT:    sub.s32 %r15, %r2, %r13;
-; CHECK-NEXT:    sub.s32 %r16, %r3, %r13;
-; CHECK-NEXT:    sub.s32 %r17, %r4, %r13;
-; CHECK-NEXT:    sub.s32 %r18, %r5, %r13;
-; CHECK-NEXT:    sub.s32 %r19, %r6, %r13;
-; CHECK-NEXT:    sub.s32 %r20, %r7, %r13;
-; CHECK-NEXT:    sub.s32 %r21, %r8, %r13;
-; CHECK-NEXT:    st.shared.b32 [%r46], %r49;
-; CHECK-NEXT:    add.s32 %r22, %r9, %r46;
-; CHECK-NEXT:    add.s32 %r23, %r22, %r21;
-; CHECK-NEXT:    ld.shared.b32 %r24, [%r23];
-; CHECK-NEXT:    add.rn.f32 %r25, %r49, %r24;
-; CHECK-NEXT:    add.s32 %r26, %r22, %r20;
-; CHECK-NEXT:    ld.shared.b32 %r27, [%r26];
-; CHECK-NEXT:    add.rn.f32 %r28, %r25, %r27;
-; CHECK-NEXT:    add.s32 %r29, %r22, %r19;
-; CHECK-NEXT:    ld.shared.b32 %r30, [%r29];
-; CHECK-NEXT:    add.rn.f32 %r31, %r28, %r30;
-; CHECK-NEXT:    add.s32 %r32, %r22, %r18;
-; CHECK-NEXT:    ld.shared.b32 %r33, [%r32];
-; CHECK-NEXT:    add.rn.f32 %r34, %r31, %r33;
-; CHECK-NEXT:    add.s32 %r35, %r22, %r17;
-; CHECK-NEXT:    ld.shared.b32 %r36, [%r35];
-; CHECK-NEXT:    add.rn.f32 %r37, %r34, %r36;
-; CHECK-NEXT:    add.s32 %r38, %r22, %r16;
-; CHECK-NEXT:    ld.shared.b32 %r39, [%r38];
-; CHECK-NEXT:    add.rn.f32 %r40, %r37, %r39;
-; CHECK-NEXT:    add.s32 %r41, %r22, %r15;
-; CHECK-NEXT:    ld.shared.b32 %r42, [%r41];
-; CHECK-NEXT:    add.rn.f32 %r43, %r40, %r42;
-; CHECK-NEXT:    add.s32 %r44, %r22, %r14;
-; CHECK-NEXT:    ld.shared.b32 %r45, [%r44];
-; CHECK-NEXT:    add.rn.f32 %r49, %r43, %r45;
-; CHECK-NEXT:    add.s32 %r48, %r48, 1;
-; CHECK-NEXT:    add.s32 %r47, %r47, -1;
-; CHECK-NEXT:    add.s32 %r46, %r46, 16384;
-; CHECK-NEXT:    setp.ne.b32 %p1, %r47, 0;
+; CHECK-NEXT:    mul.hi.u32 %r5, %r27, -1431655765;
+; CHECK-NEXT:    shr.u32 %r6, %r5, 1;
+; CHECK-NEXT:    mul.lo.s32 %r7, %r6, 49152;
+; CHECK-NEXT:    sub.s32 %r8, %r1, %r7;
+; CHECK-NEXT:    st.shared.b32 [%r25], %r28;
+; CHECK-NEXT:    add.s32 %r9, %r25, %r8;
+; CHECK-NEXT:    ld.shared.b32 %r10, [%r9+-12];
+; CHECK-NEXT:    add.rn.f32 %r11, %r28, %r10;
+; CHECK-NEXT:    ld.shared.b32 %r12, [%r9+-8];
+; CHECK-NEXT:    add.rn.f32 %r13, %r11, %r12;
+; CHECK-NEXT:    ld.shared.b32 %r14, [%r9+-4];
+; CHECK-NEXT:    add.rn.f32 %r15, %r13, %r14;
+; CHECK-NEXT:    ld.shared.b32 %r16, [%r9];
+; CHECK-NEXT:    add.rn.f32 %r17, %r15, %r16;
+; CHECK-NEXT:    ld.shared.b32 %r18, [%r9+4];
+; CHECK-NEXT:    add.rn.f32 %r19, %r17, %r18;
+; CHECK-NEXT:    ld.shared.b32 %r20, [%r9+8];
+; CHECK-NEXT:    add.rn.f32 %r21, %r19, %r20;
+; CHECK-NEXT:    ld.shared.b32 %r22, [%r9+12];
+; CHECK-NEXT:    add.rn.f32 %r23, %r21, %r22;
+; CHECK-NEXT:    ld.shared.b32 %r24, [%r9+16];
+; CHECK-NEXT:    add.rn.f32 %r28, %r23, %r24;
+; CHECK-NEXT:    add.s32 %r27, %r27, 1;
+; CHECK-NEXT:    add.s32 %r26, %r26, -1;
+; CHECK-NEXT:    add.s32 %r25, %r25, 16384;
+; CHECK-NEXT:    setp.ne.b32 %p1, %r26, 0;
 ; CHECK-NEXT:    @%p1 bra $L__BB0_1;
 ; CHECK-NEXT:  // %bb.2: // %exit
-; CHECK-NEXT:    st.global.b32 [%rd1], %r49;
+; CHECK-NEXT:    st.global.b32 [%rd1], %r28;
 ; CHECK-NEXT:    ret;
 entry:
   %base = add i32 %x, %y
@@ -140,21 +119,21 @@ define ptx_kernel void @load_store(i32 %p, i32 %q, i32 %n) {
 ; CHECK-EMPTY:
 ; CHECK-NEXT:  // %bb.0: // %entry
 ; CHECK-NEXT:    ld.param.b32 %r9, [load_store_param_2];
-; CHECK-NEXT:    ld.param.b32 %r8, [load_store_param_1];
 ; CHECK-NEXT:    ld.param.b32 %r7, [load_store_param_0];
+; CHECK-NEXT:    ld.param.b32 %r1, [load_store_param_1];
+; CHECK-NEXT:    add.s32 %r8, %r1, 4;
 ; CHECK-NEXT:  $L__BB1_1: // %loop
 ; CHECK-NEXT:    // =>This Inner Loop Header: Depth=1
-; CHECK-NEXT:    add.s32 %r1, %r8, 4;
 ; CHECK-NEXT:    ld.shared.b32 %r2, [%r7];
-; CHECK-NEXT:    ld.shared.b32 %r3, [%r8];
-; CHECK-NEXT:    ld.shared.b32 %r4, [%r8+4];
+; CHECK-NEXT:    ld.shared.b32 %r3, [%r8+-4];
+; CHECK-NEXT:    ld.shared.b32 %r4, [%r8];
 ; CHECK-NEXT:    add.rn.f32 %r5, %r2, %r3;
 ; CHECK-NEXT:    add.rn.f32 %r6, %r5, %r4;
 ; CHECK-NEXT:    st.shared.b32 [%r7], %r6;
 ; CHECK-NEXT:    add.s32 %r9, %r9, -1;
+; CHECK-NEXT:    add.s32 %r8, %r8, 4;
 ; CHECK-NEXT:    add.s32 %r7, %r7, 4;
 ; CHECK-NEXT:    setp.ne.b32 %p1, %r9, 0;
-; CHECK-NEXT:    mov.b32 %r8, %r1;
 ; CHECK-NEXT:    @%p1 bra $L__BB1_1;
 ; CHECK-NEXT:  // %bb.2: // %exit
 ; CHECK-NEXT:    ret;
@@ -195,16 +174,16 @@ define ptx_kernel void @escaping_pointer(i32 %p, i32 %n, ptr addrspace(1) %out) 
 ; CHECK-NEXT:  // %bb.0: // %entry
 ; CHECK-NEXT:    ld.param.b64 %rd1, [escaping_pointer_param_2];
 ; CHECK-NEXT:    ld.param.b32 %r3, [escaping_pointer_param_1];
-; CHECK-NEXT:    ld.param.b32 %r2, [escaping_pointer_param_0];
+; CHECK-NEXT:    ld.param.b32 %r1, [escaping_pointer_param_0];
+; CHECK-NEXT:    add.s32 %r2, %r1, 4;
 ; CHECK-NEXT:  $L__BB2_1: // %loop
 ; CHECK-NEXT:    // =>This Inner Loop Header: Depth=1
-; CHECK-NEXT:    add.s32 %r1, %r2, 4;
+; CHECK-NEXT:    st.shared.b32 [%r2+-4], 0;
 ; CHECK-NEXT:    st.shared.b32 [%r2], 0;
-; CHECK-NEXT:    st.shared.b32 [%r2+4], 0;
-; CHECK-NEXT:    st.volatile.global.b32 [%rd1], %r1;
+; CHECK-NEXT:    st.volatile.global.b32 [%rd1], %r2;
 ; CHECK-NEXT:    add.s32 %r3, %r3, -1;
+; CHECK-NEXT:    add.s32 %r2, %r2, 4;
 ; CHECK-NEXT:    setp.ne.b32 %p1, %r3, 0;
-; CHECK-NEXT:    mov.b32 %r2, %r1;
 ; CHECK-NEXT:    @%p1 bra $L__BB2_1;
 ; CHECK-NEXT:  // %bb.2: // %exit
 ; CHECK-NEXT:    ret;

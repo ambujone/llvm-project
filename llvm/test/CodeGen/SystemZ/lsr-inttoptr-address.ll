@@ -6,14 +6,13 @@
 define void @f(i64 %a, i64 %n, ptr noalias %out) {
 ; CHECK-LABEL: f:
 ; CHECK:       # %bb.0: # %entry
-; CHECK-NEXT:    aghi %r2, 8004
-; CHECK-NEXT:    lhi %r0, 7
+; CHECK-NEXT:    aghi %r2, 8000
 ; CHECK-NEXT:  .LBB0_1: # %loop
 ; CHECK-NEXT:    # =>This Inner Loop Header: Depth=1
-; CHECK-NEXT:    lg %r1, -4(%r2)
-; CHECK-NEXT:    stg %r1, 0(%r4)
-; CHECK-NEXT:    sty %r0, -4(%r2)
+; CHECK-NEXT:    lg %r0, 0(%r2)
+; CHECK-NEXT:    stg %r0, 0(%r4)
 ; CHECK-NEXT:    mvhi 0(%r2), 7
+; CHECK-NEXT:    mvhi 4(%r2), 7
 ; CHECK-NEXT:    la %r2, 4(%r2)
 ; CHECK-NEXT:    aghi %r3, -4
 ; CHECK-NEXT:    jne .LBB0_1

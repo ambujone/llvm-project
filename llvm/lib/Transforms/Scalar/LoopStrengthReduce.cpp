@@ -973,6 +973,9 @@ static GlobalValue *ExtractSymbol(SCEVUse &S, ScalarEvolution &SE) {
   return nullptr;
 }
 
+static MemAccessTy getAccessType(const TargetTransformInfo &TTI,
+                                 Instruction *Inst, Value *OperandVal);
+
 /// Returns true if the specified instruction is using the specified value as an
 /// address.
 static bool isAddressUse(const TargetTransformInfo &TTI,
@@ -1015,6 +1018,18 @@ static bool isAddressUse(const TargetTransformInfo &TTI,
   } else if (AtomicCmpXchgInst *CmpX = dyn_cast<AtomicCmpXchgInst>(Inst)) {
     if (CmpX->getPointerOperand() == OperandVal)
       isAddress = true;
+  } else if (auto *Cast = dyn_cast<IntToPtrInst>(Inst)) {
+    // A no-op inttoptr is an address use if it only feeds the address of
+    // accesses of one type. The accesses can then fold an offset that is added
+    // to the integer.
+    if (Cast->use_empty() || !Cast->isNoopCast(Cast->getDataLayout()))
+      return false;
+    MemAccessTy AccessTy = getAccessType(TTI, Cast, OperandVal);
+    isAddress = all_of(Cast->users(), [&](User *U) {
+      auto *UserInst = cast<Instruction>(U);
+      return isAddressUse(TTI, UserInst, Cast) &&
+             getAccessType(TTI, UserInst, Cast) == AccessTy;
+    });
   }
   return isAddress;
 }
@@ -1022,6 +1037,9 @@ static bool isAddressUse(const TargetTransformInfo &TTI,
 /// Return the type of the memory being accessed.
 static MemAccessTy getAccessType(const TargetTransformInfo &TTI,
                                  Instruction *Inst, Value *OperandVal) {
+  if (isa<IntToPtrInst>(Inst))
+    return getAccessType(TTI, cast<Instruction>(*Inst->user_begin()), Inst);
+
   MemAccessTy AccessTy = MemAccessTy::getUnknown(Inst->getContext());
 
   // First get the type of memory being accessed.
@@ -1816,6 +1834,12 @@ static bool isAMCompletelyFolded(const TargetTransformInfo &TTI,
                                  Instruction *Fixup /* = nullptr */) {
   switch (Kind) {
   case LSRUse::Address: {
+    // Ask about the accesses and not about the inttoptr that feeds them.
+    if (Fixup && isa<IntToPtrInst>(Fixup))
+      return all_of(Fixup->users(), [&](User *U) {
+        return isAMCompletelyFolded(TTI, Kind, AccessTy, BaseGV, BaseOffset,
+                                    HasBaseReg, Scale, cast<Instruction>(U));
+      });
     int64_t FixedOffset =
         BaseOffset.isScalable() ? 0 : BaseOffset.getFixedValue();
     int64_t ScalableOffset =
@@ -2867,6 +2891,10 @@ bool LSRInstance::reconcileNewOffset(LSRUse &LU, Immediate NewOffset,
   // TODO: Be less conservative when the type is similar and can use the same
   // addressing modes.
   if (Kind == LSRUse::Address) {
+    // An integer can be an address in several address spaces, which can have
+    // different addressing modes.
+    if (AccessTy.AddrSpace != LU.AccessTy.AddrSpace)
+      return false;
     if (AccessTy.MemTy != LU.AccessTy.MemTy) {
       NewAccessTy = MemAccessTy::getUnknown(AccessTy.MemTy->getContext(),
                                             AccessTy.AddrSpace);
@@ -6226,8 +6254,11 @@ static Instruction *getFixupInsertPos(const TargetTransformInfo &TTI,
   if (LU.Kind != LSRUse::Address)
     return IVIncInsertPos;
 
-  // Don't try to postincrement if it's not legal
+  // Don't try to postincrement if it's not legal. If the address is cast to a
+  // pointer, the user of the cast is what gets postincremented.
   Instruction *I = Fixup.UserInst;
+  if (isa<IntToPtrInst>(I) && I->hasOneUser())
+    I = cast<Instruction>(*I->user_begin());
   Type *Ty = I->getType();
   if (!(isa<LoadInst>(I) && TTI.isIndexedLoadLegal(TTI.MIM_PostInc, Ty)) &&
       !(isa<StoreInst>(I) && TTI.isIndexedStoreLegal(TTI.MIM_PostInc, Ty)))
@@ -6257,11 +6288,16 @@ void LSRInstance::ImplementSolution(
       Rewriter.setChainedPhi(PN);
   }
 
+  // Blocks that contain an integer IV increment for a postincremented access.
+  SmallPtrSet<const BasicBlock *, 4> PostIncBlocks;
+
   // Expand the new value definitions and update the users.
   for (size_t LUIdx = 0, NumUses = Uses.size(); LUIdx != NumUses; ++LUIdx)
     for (const LSRFixup &Fixup : Uses[LUIdx].Fixups) {
       Instruction *InsertPos =
           getFixupInsertPos(TTI, Fixup, Uses[LUIdx], IVIncInsertPos, DT);
+      if (InsertPos != IVIncInsertPos && isa<IntToPtrInst>(Fixup.UserInst))
+        PostIncBlocks.insert(InsertPos->getParent());
       Rewriter.setIVIncInsertPos(L, InsertPos);
       Rewrite(Uses[LUIdx], Fixup, *Solution[LUIdx], DeadInsts);
       Changed = true;
@@ -6316,7 +6352,8 @@ void LSRInstance::ImplementSolution(
       // (We assume constants have been canonicalized to RHS)
       continue;
 
-    if (BO->getParent() == IVIncInsertPos->getParent())
+    if (BO->getParent() == IVIncInsertPos->getParent() ||
+        PostIncBlocks.contains(BO->getParent()))
       // Only bother moving across blocks.  Isel can handle block local case.
       continue;
 

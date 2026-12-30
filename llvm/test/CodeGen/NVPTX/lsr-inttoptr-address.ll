@@ -110,6 +110,69 @@ exit:
   ret void
 }
 
+; The constant offset is in the start of the AddRec, not in the first operand of
+; the add. The loads should still share one base register.
+define ptx_kernel void @small_ring(i32 %x, i32 %n, ptr addrspace(1) %out) {
+; CHECK-LABEL: small_ring(
+; CHECK:       {
+; CHECK-NEXT:    .reg .pred %p<2>;
+; CHECK-NEXT:    .reg .b32 %r<15>;
+; CHECK-NEXT:    .reg .b64 %rd<2>;
+; CHECK-EMPTY:
+; CHECK-NEXT:  // %bb.0: // %entry
+; CHECK-NEXT:    ld.param.b64 %rd1, [small_ring_param_2];
+; CHECK-NEXT:    ld.param.b32 %r12, [small_ring_param_1];
+; CHECK-NEXT:    ld.param.b32 %r1, [small_ring_param_0];
+; CHECK-NEXT:    add.s32 %r11, %r1, 8;
+; CHECK-NEXT:    add.s32 %r10, %r1, 4;
+; CHECK-NEXT:    mov.b32 %r14, 0f00000000;
+; CHECK-NEXT:    mov.b32 %r13, 0;
+; CHECK-NEXT:  $L__BB1_1: // %loop
+; CHECK-NEXT:    // =>This Inner Loop Header: Depth=1
+; CHECK-NEXT:    mul.hi.u32 %r2, %r13, -1431655765;
+; CHECK-NEXT:    shr.u32 %r3, %r2, 1;
+; CHECK-NEXT:    mul.lo.s32 %r4, %r3, 192;
+; CHECK-NEXT:    sub.s32 %r5, %r11, %r4;
+; CHECK-NEXT:    sub.s32 %r6, %r10, %r4;
+; CHECK-NEXT:    ld.shared.b32 %r7, [%r6];
+; CHECK-NEXT:    add.rn.f32 %r8, %r14, %r7;
+; CHECK-NEXT:    ld.shared.b32 %r9, [%r5];
+; CHECK-NEXT:    add.rn.f32 %r14, %r8, %r9;
+; CHECK-NEXT:    add.s32 %r13, %r13, 1;
+; CHECK-NEXT:    add.s32 %r12, %r12, -1;
+; CHECK-NEXT:    add.s32 %r11, %r11, 64;
+; CHECK-NEXT:    add.s32 %r10, %r10, 64;
+; CHECK-NEXT:    setp.ne.b32 %p1, %r12, 0;
+; CHECK-NEXT:    @%p1 bra $L__BB1_1;
+; CHECK-NEXT:  // %bb.2: // %exit
+; CHECK-NEXT:    st.global.b32 [%rd1], %r14;
+; CHECK-NEXT:    ret;
+entry:
+  br label %loop
+
+loop:
+  %i = phi i32 [ 0, %entry ], [ %i.next, %loop ]
+  %sum = phi float [ 0.000000e+00, %entry ], [ %sum.next, %loop ]
+  %mod = urem i32 %i, 3
+  %slot = mul i32 %mod, 64
+  %addr = add i32 %x, %slot
+  %a0 = add i32 %addr, 4
+  %p0 = inttoptr i32 %a0 to ptr addrspace(3)
+  %v0 = load float, ptr addrspace(3) %p0, align 4
+  %s0 = fadd float %sum, %v0
+  %a1 = add i32 %addr, 8
+  %p1 = inttoptr i32 %a1 to ptr addrspace(3)
+  %v1 = load float, ptr addrspace(3) %p1, align 4
+  %sum.next = fadd float %s0, %v1
+  %i.next = add i32 %i, 1
+  %done = icmp eq i32 %i.next, %n
+  br i1 %done, label %exit, label %loop
+
+exit:
+  store float %sum.next, ptr addrspace(1) %out, align 4
+  ret void
+}
+
 ; A load and a store of the same type can share the inttoptr.
 define ptx_kernel void @load_store(i32 %p, i32 %q, i32 %n) {
 ; CHECK-LABEL: load_store(
@@ -122,7 +185,7 @@ define ptx_kernel void @load_store(i32 %p, i32 %q, i32 %n) {
 ; CHECK-NEXT:    ld.param.b32 %r7, [load_store_param_0];
 ; CHECK-NEXT:    ld.param.b32 %r1, [load_store_param_1];
 ; CHECK-NEXT:    add.s32 %r8, %r1, 4;
-; CHECK-NEXT:  $L__BB1_1: // %loop
+; CHECK-NEXT:  $L__BB2_1: // %loop
 ; CHECK-NEXT:    // =>This Inner Loop Header: Depth=1
 ; CHECK-NEXT:    ld.shared.b32 %r2, [%r7];
 ; CHECK-NEXT:    ld.shared.b32 %r3, [%r8+-4];
@@ -134,7 +197,7 @@ define ptx_kernel void @load_store(i32 %p, i32 %q, i32 %n) {
 ; CHECK-NEXT:    add.s32 %r8, %r8, 4;
 ; CHECK-NEXT:    add.s32 %r7, %r7, 4;
 ; CHECK-NEXT:    setp.ne.b32 %p1, %r9, 0;
-; CHECK-NEXT:    @%p1 bra $L__BB1_1;
+; CHECK-NEXT:    @%p1 bra $L__BB2_1;
 ; CHECK-NEXT:  // %bb.2: // %exit
 ; CHECK-NEXT:    ret;
 entry:
@@ -176,7 +239,7 @@ define ptx_kernel void @escaping_pointer(i32 %p, i32 %n, ptr addrspace(1) %out) 
 ; CHECK-NEXT:    ld.param.b32 %r3, [escaping_pointer_param_1];
 ; CHECK-NEXT:    ld.param.b32 %r1, [escaping_pointer_param_0];
 ; CHECK-NEXT:    add.s32 %r2, %r1, 4;
-; CHECK-NEXT:  $L__BB2_1: // %loop
+; CHECK-NEXT:  $L__BB3_1: // %loop
 ; CHECK-NEXT:    // =>This Inner Loop Header: Depth=1
 ; CHECK-NEXT:    st.shared.b32 [%r2+-4], 0;
 ; CHECK-NEXT:    st.shared.b32 [%r2], 0;
@@ -184,7 +247,7 @@ define ptx_kernel void @escaping_pointer(i32 %p, i32 %n, ptr addrspace(1) %out) 
 ; CHECK-NEXT:    add.s32 %r3, %r3, -1;
 ; CHECK-NEXT:    add.s32 %r2, %r2, 4;
 ; CHECK-NEXT:    setp.ne.b32 %p1, %r3, 0;
-; CHECK-NEXT:    @%p1 bra $L__BB2_1;
+; CHECK-NEXT:    @%p1 bra $L__BB3_1;
 ; CHECK-NEXT:  // %bb.2: // %exit
 ; CHECK-NEXT:    ret;
 entry:
